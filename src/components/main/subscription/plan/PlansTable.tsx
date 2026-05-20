@@ -17,58 +17,41 @@ import type { PaginationData } from "@/components/common/pagelimit/PageLimit"
 import { Pencil } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-type Plan = {
-    id: string
-    name: string
-    duration: string
-    price: string
-    features: string
-    activeUsers: string
-    active: boolean
+import { useUpdatePlanMutation, useDeletePlanMutation } from "@/features/subscription/planApi"
+import { toast } from "react-hot-toast"
+import { Trash2 } from "lucide-react"
+
+type PlansTableProps = {
+    plans?: any[]
 }
 
-const plans: Plan[] = [
-    {
-        id: "PLN-001",
-        name: "Free",
-        duration: "Lifetime",
-        price: "$0.00",
-        features: "Basic scorecard, 3 course ratings/month...",
-        activeUsers: "3,453",
-        active: true,
-    },
-    {
-        id: "PLN-002",
-        name: "PinLinks Club Member",
-        duration: "1 Year",
-        price: "$12.99",
-        features: "Unlimited ratings, tournaments, analytics...",
-        activeUsers: "892",
-        active: true,
-    },
-    {
-        id: "PLN-003",
-        name: "Creator / Business",
-        duration: "1 Year",
-        price: "$24.99",
-        features: "All Pro features + priority support",
-        activeUsers: "955",
-        active: true,
-    },
-]
-
-export default function PlansTable() {
+export default function PlansTable({ plans = [] }: PlansTableProps) {
     const [pagination, setPagination] = useState<PaginationData>({
         page: 1,
         pageSize: 10,
-        totalCount: 3,
+        totalCount: plans.length,
     })
-    const [planStatuses, setPlanStatuses] = useState<Record<string, boolean>>(
-        Object.fromEntries(plans.map((p) => [p.id, p.active]))
-    )
 
-    const togglePlan = (id: string) => {
-        setPlanStatuses((prev) => ({ ...prev, [id]: !prev[id] }))
+    const [updatePlan] = useUpdatePlanMutation()
+    const [deletePlan] = useDeletePlanMutation()
+
+    const togglePlan = async (id: string, currentActive: boolean) => {
+        try {
+            await updatePlan({ id, data: { isActive: !currentActive } }).unwrap()
+            toast.success("Plan status updated")
+        } catch (error: any) {
+            toast.error("Failed to update status")
+        }
+    }
+
+    const handleDelete = async (id: string) => {
+        if (!confirm("Are you sure you want to delete this plan?")) return
+        try {
+            await deletePlan(id).unwrap()
+            toast.success("Plan deleted")
+        } catch (error: any) {
+            toast.error("Failed to delete plan")
+        }
     }
 
     return (
@@ -80,9 +63,9 @@ export default function PlansTable() {
                         <TableHead className="text-zinc-300 font-medium">Name</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Duration</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Price</TableHead>
-                        <TableHead className="text-zinc-300 font-medium">Features</TableHead>
+                        <TableHead className="text-zinc-300 font-medium">Platform</TableHead>
                         <TableHead className="text-zinc-300 font-medium text-right">
-                            Active Users
+                            Post Limit
                         </TableHead>
                         <TableHead className="text-zinc-300 font-medium">Status</TableHead>
                         <TableHead className="text-zinc-300 font-medium text-center">
@@ -93,43 +76,54 @@ export default function PlansTable() {
                 <TableBody>
                     {plans.map((plan, index) => (
                         <TableRow
-                            key={plan.id}
+                            key={plan._id}
                             className={cn(
                                 "border-emerald-800/30",
                                 index % 2 === 0 ? "bg-emerald-950/20" : "bg-emerald-900/10",
                                 "hover:bg-emerald-900/30"
                             )}
                         >
-                            <TableCell className="font-mono text-sm text-zinc-200">
-                                {plan.id}
+                            <TableCell className="font-mono text-xs text-zinc-400">
+                                {plan._id.slice(-8).toUpperCase()}
                             </TableCell>
-                            <TableCell className="font-semibold text-white">
-                                {plan.name}
+                            <TableCell className="font-semibold text-white capitalize">
+                                {plan.title.replace(/_/g, " ")}
                             </TableCell>
-                            <TableCell className="text-zinc-300">{plan.duration}</TableCell>
-                            <TableCell className="text-zinc-200">{plan.price}</TableCell>
-                            <TableCell className="max-w-[200px] truncate text-zinc-400">
-                                {plan.features}
+                            <TableCell className="text-zinc-300 capitalize">{plan.duration}</TableCell>
+                            <TableCell className="text-zinc-200">${plan.price}</TableCell>
+                            <TableCell className="text-zinc-400 capitalize">
+                                {plan.platform}
                             </TableCell>
                             <TableCell className="text-right text-zinc-200">
-                                {plan.activeUsers}
+                                {plan.limits?.postLimit || 0}
                             </TableCell>
                             <TableCell>
                                 <Switch
-                                    checked={planStatuses[plan.id] ?? plan.active}
-                                    onCheckedChange={() => togglePlan(plan.id)}
+                                    checked={plan.isActive}
+                                    onCheckedChange={() => togglePlan(plan._id, plan.isActive)}
                                     className="data-[state=checked]:bg-emerald-500 data-[state=unchecked]:bg-zinc-600"
                                 />
                             </TableCell>
                             <TableCell className="text-center">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-zinc-400 hover:text-zinc-100 hover:bg-emerald-800/40"
-                                    aria-label="Edit plan"
-                                >
-                                    <Pencil className="size-4" />
-                                </Button>
+                                <div className="flex items-center justify-center gap-1">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 text-zinc-400 hover:text-zinc-100 hover:bg-emerald-800/40"
+                                        aria-label="Edit plan"
+                                    >
+                                        <Pencil className="size-4" />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
+                                        onClick={() => handleDelete(plan._id)}
+                                        aria-label="Delete plan"
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </Button>
+                                </div>
                             </TableCell>
                         </TableRow>
                     ))}

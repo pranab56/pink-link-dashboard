@@ -2,13 +2,18 @@
 
 import { Card, CardContent } from "@/components/ui/card"
 
-const stats = [
-    { label: "Total Courses", value: "6" },
-    { label: "PinLinks Rated Courses", value: "4" },
-    { label: "Total Rating ", value: "53,410" },
-]
+type CourseStatsProps = {
+    totalCourse: number
+    totalPinklinkCourse: number
+}
 
-export default function CourseStats() {
+export default function CourseStats({ totalCourse, totalPinklinkCourse }: CourseStatsProps) {
+    const stats = [
+        { label: "Total Courses", value: totalCourse.toString() },
+        { label: "PinLinks Rated Courses", value: totalPinklinkCourse.toString() },
+        { label: "Total Rating ", value: "53,410" }, // Mock data, replace if API provides
+    ]
+
     return (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-1/2">
             {stats.map((item) => (

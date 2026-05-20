@@ -13,82 +13,71 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import PageLimit from "@/components/common/pagelimit/PageLimit"
 import type { PaginationData } from "@/components/common/pagelimit/PageLimit"
-import { Pencil, Trash2 } from "lucide-react"
+import { Eye, Pencil, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import TournamentDetailsModal from "./TournamentDetailsModal"
 
-type Tournament = {
-    id: string
-    name: string
-    creator: string
-    status: "Active" | "Inactive" | "Pending"
-    startDate: string
-    endDate: string
+type TournamentsTableProps = {
+    tournaments?: any[]
+    meta?: any
+    onPageChange?: (page: number) => void
 }
 
-const mockTournaments: Tournament[] = [
-    {
-        id: "TRN-001",
-        name: "Summer Championship 2024",
-        creator: "Golf Club Pro",
-        status: "Active",
-        startDate: "Jul 1, 2024",
-        endDate: "Jul 15, 2024",
-    },
-    {
-        id: "TRN-002",
-        name: "Fall Open",
-        creator: "PGA Events",
-        status: "Pending",
-        startDate: "Sep 10, 2024",
-        endDate: "Sep 12, 2024",
-    },
-    {
-        id: "TRN-003",
-        name: "Winter Invitational",
-        creator: "Elite Golf Co",
-        status: "Inactive",
-        startDate: "Jan 5, 2024",
-        endDate: "Jan 7, 2024",
-    },
-    {
-        id: "TRN-004",
-        name: "Spring Masters",
-        creator: "Golf Club Pro",
-        status: "Active",
-        startDate: "Apr 20, 2024",
-        endDate: "Apr 22, 2024",
-    },
-    {
-        id: "TRN-005",
-        name: "Charity Classic",
-        creator: "Community Links",
-        status: "Pending",
-        startDate: "Aug 15, 2024",
-        endDate: "Aug 17, 2024",
-    },
-]
-
-function StatusBadge({ status }: { status: Tournament["status"] }) {
+function StatusBadge({ status }: { status: string }) {
+    // Map isDeleted to status
+    const badgeStatus = status === "Deleted" ? "Inactive" : "Active"
+    
     return (
         <span
             className={cn(
                 "inline-flex rounded-md px-2.5 py-0.5 text-xs font-medium",
-                status === "Active" && "bg-emerald-500/90 text-white",
-                status === "Pending" && "bg-amber-500/80 text-white",
-                status === "Inactive" && "bg-zinc-500/80 text-zinc-200"
+                badgeStatus === "Active" && "bg-emerald-500/90 text-white",
+                badgeStatus === "Inactive" && "bg-zinc-500/80 text-zinc-200"
             )}
         >
-            {status}
+            {badgeStatus}
         </span>
     )
 }
 
-export default function TournamentsTable() {
+export default function TournamentsTable({ tournaments = [], meta, onPageChange }: TournamentsTableProps) {
     const [pagination, setPagination] = useState<PaginationData>({
-        page: 1,
-        pageSize: 10,
-        totalCount: mockTournaments.length,
+        page: meta?.page || 1,
+        pageSize: meta?.limit || 10,
+        totalCount: meta?.total || tournaments.length,
     })
+    const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null)
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+
+    const handleViewDetails = (id: string) => {
+        setSelectedTournamentId(id)
+        setIsDetailsOpen(true)
+    }
+
+    React.useEffect(() => {
+        setPagination(prev => ({
+            ...prev,
+            page: meta?.page || 1,
+            totalCount: meta?.total || tournaments.length,
+            pageSize: meta?.limit || 10,
+        }))
+    }, [meta, tournaments.length])
+
+    const handlePaginationChange = (newPagination: PaginationData) => {
+        setPagination(newPagination)
+        if (onPageChange) {
+            onPageChange(newPagination.page)
+        }
+    }
+
+    const formatDate = (dateStr: string) => {
+        if (!dateStr) return "N/A"
+        return new Date(dateStr).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        })
+    }
 
     return (
         <Card className="overflow-hidden rounded-3xl border-2 border-emerald-900/50 bg-card py-0 shadow-none">
@@ -99,40 +88,36 @@ export default function TournamentsTable() {
                             Tournament ID
                         </TableHead>
                         <TableHead className="text-zinc-300 font-medium">Name</TableHead>
-                        <TableHead className="text-zinc-300 font-medium">Creator</TableHead>
+                        <TableHead className="text-zinc-300 font-medium">Creator ID</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Status</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Start Date</TableHead>
-                        <TableHead className="text-zinc-300 font-medium">End Date</TableHead>
                         <TableHead className="text-zinc-300 font-medium text-center">
                             Actions
                         </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {mockTournaments.map((tournament: Tournament, index: number) => (
+                    {tournaments.map((tournament: any, index: number) => (
                         <TableRow
-                            key={tournament.id}
+                            key={tournament._id}
                             className={cn(
                                 "border-emerald-800/30",
                                 index % 2 === 0 ? "bg-emerald-950/20" : "bg-emerald-900/10",
                                 "hover:bg-emerald-900/30"
                             )}
                         >
-                            <TableCell className="font-mono text-sm text-zinc-200">
-                                {tournament.id}
+                            <TableCell className="font-mono text-xs text-zinc-400">
+                                {tournament._id.slice(-8).toUpperCase()}
                             </TableCell>
                             <TableCell className="font-semibold text-white">
                                 {tournament.name}
                             </TableCell>
-                            <TableCell className="text-zinc-300">{tournament.creator}</TableCell>
+                            <TableCell className="text-zinc-400 text-xs font-mono">{tournament.userId.slice(-8).toUpperCase()}</TableCell>
                             <TableCell>
-                                <StatusBadge status={tournament.status} />
+                                <StatusBadge status={tournament.isDeleted ? "Deleted" : "Active"} />
                             </TableCell>
                             <TableCell className="text-zinc-300">
-                                {tournament.startDate}
-                            </TableCell>
-                            <TableCell className="text-zinc-300">
-                                {tournament.endDate}
+                                {formatDate(tournament.createdAt)}
                             </TableCell>
                             <TableCell className="text-center">
                                 <div className="flex items-center justify-center gap-1">
@@ -140,31 +125,37 @@ export default function TournamentsTable() {
                                         variant="ghost"
                                         size="icon"
                                         className="h-8 w-8 text-zinc-400 hover:text-zinc-100 hover:bg-emerald-800/40"
-                                        aria-label="Edit tournament"
+                                        aria-label="View tournament"
+                                        onClick={() => handleViewDetails(tournament._id)}
                                     >
-                                        <Pencil className="size-4" />
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
-                                        aria-label="Delete tournament"
-                                    >
-                                        <Trash2 className="size-4" />
+                                        <Eye className="size-4" />
                                     </Button>
                                 </div>
                             </TableCell>
                         </TableRow>
                     ))}
+                    {tournaments.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={6} className="h-24 text-center text-zinc-500">
+                                No tournaments found.
+                            </TableCell>
+                        </TableRow>
+                    )}
                 </TableBody>
             </Table>
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-emerald-800/50 bg-emerald-900/20 px-4 py-3">
                 <PageLimit
                     pagination={pagination}
-                    onPaginationChange={setPagination}
+                    onPaginationChange={handlePaginationChange}
                     itemLabel="tournaments"
                 />
             </div>
+
+            <TournamentDetailsModal
+                isOpen={isDetailsOpen}
+                onOpenChange={setIsDetailsOpen}
+                tournamentId={selectedTournamentId}
+            />
         </Card>
     )
 }

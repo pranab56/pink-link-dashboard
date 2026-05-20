@@ -5,7 +5,7 @@ import {
     Users,
     UserCheck,
     CreditCard,
-    MapPin,
+    Trophy,
     DollarSign,
     type LucideIcon,
 } from "lucide-react"
@@ -13,23 +13,29 @@ import { Card, CardContent } from "@/components/ui/card"
 
 type StatItem = {
     title: string
-    value: string
+    value: string | number
     icon: LucideIcon
 }
 
-const defaultStats: StatItem[] = [
-    { title: "Total Users", value: "5,300", icon: Users },
-    { title: "Active Users", value: "4,234", icon: UserCheck },
-    { title: "Pro Subscribers", value: "1,847", icon: CreditCard },
-    { title: "Total Courses Rated", value: "2,156", icon: MapPin },
-    { title: "Total Revenue", value: "$53,700", icon: DollarSign },
-]
-
 type StatsProps = {
-    items?: StatItem[]
+    data?: {
+        totalUser: number
+        activeUsers: number
+        proSubscriptionUsers: number
+        totalRatedCourse: number
+        totalRevenue: number
+    }
 }
 
-function Stats({ items = defaultStats }: StatsProps) {
+function Stats({ data }: StatsProps) {
+    const items: StatItem[] = [
+        { title: "Total Users", value: data?.totalUser || 0, icon: Users },
+        { title: "Active Users", value: data?.activeUsers || 0, icon: UserCheck },
+        { title: "Pro Subscribers", value: data?.proSubscriptionUsers || 0, icon: CreditCard },
+        { title: "Total Rated Courses", value: data?.totalRatedCourse || 0, icon: Trophy },
+        { title: "Total Revenue", value: `$${data?.totalRevenue || 0}`, icon: DollarSign },
+    ]
+
     return (
         <div className="flex flex-wrap gap-4 lg:h-28">
             {items.map((item) => {

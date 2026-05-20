@@ -2,15 +2,20 @@
 
 import { Card, CardContent } from "@/components/ui/card"
 
-const stats = [
-    { label: "Total Transactions", value: "6" },
-    { label: "Completed Transactions", value: "4" },
-    { label: "Avg Revenue Per User", value: "$34.41" },
-]
+type TransactionStatsProps = {
+    totalTransaction?: number
+    totalAmount?: number
+}
 
-export default function TransactionStats() {
+export default function TransactionStats({ totalTransaction, totalAmount }: TransactionStatsProps) {
+    const stats = [
+        { label: "Total Transactions", value: totalTransaction?.toString() || "0" },
+        { label: "Total Revenue", value: `$${totalAmount?.toLocaleString() || "0"}` },
+        { label: "Avg Revenue Per User", value: totalTransaction ? `$${(totalAmount! / totalTransaction).toFixed(2)}` : "$0.00" },
+    ]
+
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-1/2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
             {stats.map((item) => (
                 <Card
                     key={item.label}

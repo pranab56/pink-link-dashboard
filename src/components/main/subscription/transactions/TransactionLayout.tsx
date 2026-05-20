@@ -6,12 +6,31 @@ import { FilterSearch } from "@/components/common/filter"
 import TransactionStats from "./TransactionStats"
 import RevenueAnalysis from "./RevenueAnalysis"
 import TransactionTable from "./TransactionTable"
+import { useGetEarningQuery } from "@/features/subscription/transactionsApi"
+
 
 const statusOptions = ["All Status", "Completed", "Pending", "Failed"]
 
 function TransactionLayout() {
   const [search, setSearch] = useState("")
-  const [status, setStatus] = useState("All Status")
+  const [status, setStatus] = useState("All Status");
+  const { data: earningData } = useGetEarningQuery(undefined);
+
+  const transactions = earningData?.data?.result?.result || [];
+
+  const filteredTransactions = transactions.filter((txn: any) => {
+    const matchesSearch = 
+      txn.transactionId?.toLowerCase().includes(search.toLowerCase()) ||
+      txn.userId?.fullName?.toLowerCase().includes(search.toLowerCase()) ||
+      txn.userId?.email?.toLowerCase().includes(search.toLowerCase());
+    
+    const matchesStatus = 
+      status === "All Status" || 
+      (status === "Completed" && txn.status === "paid") ||
+      txn.status?.toLowerCase() === status.toLowerCase();
+
+    return matchesSearch && matchesStatus;
+  });
 
   return (
     <div className="space-y-4">
@@ -19,8 +38,13 @@ function TransactionLayout() {
         title="Transactions"
         description="Monitor all payment transactions and billing history"
       />
-      <TransactionStats />
-      <RevenueAnalysis />
+      <TransactionStats 
+        totalTransaction={earningData?.data?.result?.totalTransaction} 
+        totalAmount={earningData?.data?.result?.totalAmount} 
+      />
+      <RevenueAnalysis 
+        data={earningData?.data?.result?.revenueByMonth} 
+      />
 
       <FilterSearch
         search={{
@@ -39,7 +63,10 @@ function TransactionLayout() {
         ]}
         className="rounded-2xl border-emerald-900/60 bg-emerald-950/50"
       />
-      <TransactionTable />
+      <TransactionTable 
+        transactions={filteredTransactions}
+        meta={earningData?.data?.meta}
+      />
     </div>
   )
 }

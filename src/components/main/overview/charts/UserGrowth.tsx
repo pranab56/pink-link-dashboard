@@ -12,18 +12,18 @@ import {
 } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-const data = [
-    { month: "Jan", users: 1300 },
-    { month: "Feb", users: 1850 },
-    { month: "Mar", users: 2550 },
-    { month: "Apr", users: 3250 },
-    { month: "May", users: 4250 },
-    { month: "Jun", users: 5450 },
-]
+interface UserGrowthProps {
+    data?: { month: string; count: number }[]
+}
 
-const LINE_COLOR = "hsl(160 84% 45%)" // vibrant green/teal
+export default function UserGrowth({ data = [] }: UserGrowthProps) {
+    const chartData = data.map(item => ({
+        month: item.month,
+        users: item.count
+    }))
 
-export default function UserGrowth() {
+    const LINE_COLOR = "hsl(160 84% 45%)" // vibrant green/teal
+
     return (
         <Card className=" bg-card border-2 rounded-3xl shadow-none">
             <CardHeader>
@@ -33,7 +33,7 @@ export default function UserGrowth() {
                 <div className="h-[320px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart
-                            data={data}
+                            data={chartData}
                             margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                         >
                             <CartesianGrid

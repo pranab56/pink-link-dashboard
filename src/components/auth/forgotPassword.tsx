@@ -11,16 +11,25 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Mail } from "lucide-react"
+import { ArrowLeft, Loader, Mail } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useForgotEmailMutation } from "@/features/auth/authApi"
+import toast from "react-hot-toast"
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("")
   const router = useRouter()
+  const [forgotEmail, { isLoading }] = useForgotEmailMutation()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    router.push("/auth/verify-email")
+    try {
+      const response = await forgotEmail({ email }).unwrap();
+      toast.success(response.message || "OTP sent successfully");
+      router.push(`/auth/verify-email?token=${response.data.forgetToken}`);
+    } catch (error: any) {
+      toast.error(error.data.message || "Failed to send OTP");
+    }
   }
 
   return (
@@ -55,9 +64,20 @@ export default function ForgotPassword() {
 
           <Button
             type="submit"
+            disabled={isLoading}
             className="w-full bg-[#0b2f21] py-2.5 font-medium text-white transition-all duration-200 hover:bg-[#0b2f21] hover:text-white hover:shadow-lg hover:shadow-[#6FAE97]/25"
           >
-            Reset Password
+            {isLoading && <Loader className="h-4 w-4 animate-spin mr-2" />} Send OTP
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => router.push("/auth/login")}
+            className="w-full text-sidebar-foreground hover:bg-transparent hover:text-sidebar-foreground/80 flex items-center justify-center gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Login
           </Button>
         </form>
       </CardContent>

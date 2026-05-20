@@ -29,6 +29,12 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import Link from "next/link"
+import { useDispatch } from "react-redux"
+import { logout } from "@/features/auth/authSlice"
+import { removeAuthCookie } from "@/app/actions/auth"
+import { useRouter } from "next/navigation"
+import { baseApi } from "@/utils/apiBaseQuery"
 
 export function NavUser({
   user,
@@ -40,6 +46,15 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
+  const dispatch = useDispatch()
+  const router = useRouter()
+
+  const handleLogout = async () => {
+    await removeAuthCookie()
+    dispatch(logout())
+    dispatch(baseApi.util.resetApiState())
+    router.push("/auth/login")
+  }
 
   return (
     <SidebarMenu>
@@ -48,7 +63,7 @@ export function NavUser({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="data-[state=open]:bg-sidebar-accent cursor-pointer data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="h-8 w-8 rounded-lg">
                 <AvatarImage src={user.avatar} alt={user.name} />
@@ -81,28 +96,24 @@ export function NavUser({
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <Sparkles />
-                Upgrade to Pro
-              </DropdownMenuItem>
+              <Link href="/dashboard/profile" className="cursor-pointer">
+                <DropdownMenuItem className="cursor-pointer">
+                  <BadgeCheck />
+                  My Profile
+                </DropdownMenuItem>
+              </Link>
+              <Link href="/dashboard/notifications" className="cursor-pointer">
+                <DropdownMenuItem className="cursor-pointer">
+                  <Bell />
+                  Notifications
+                </DropdownMenuItem>
+              </Link>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <BadgeCheck />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCard />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Bell />
-                Notifications
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={handleLogout}
+              className="cursor-pointer hover:text-red-500 hover:bg-red-100"
+            >
               <LogOut />
               Log out
             </DropdownMenuItem>

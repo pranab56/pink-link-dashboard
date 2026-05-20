@@ -29,57 +29,55 @@ export type PlanFeature = {
   enabled: boolean
 }
 
-const DURATION_OPTIONS = ["Lifetime", "Monthly", "Yearly"] as const
+const DURATION_OPTIONS = ["free", "month", "year"] as const
+const PLATFORM_OPTIONS = ["apple", "google", "stripe"] as const
 
-// Predefined features: some have numeric value, some are boolean only
-const INITIAL_FEATURES: PlanFeature[] = [
-  { id: "1", name: "Rank & wishlist Limited Courses", value: 10, enabled: true },
-  { id: "2", name: "Limited feed posts", value: 10, enabled: true },
-  { id: "3", name: "Limited photo uploads per post", value: 5, enabled: true },
-  { id: "4", name: "Limited friends", value: 30, enabled: true },
-  { id: "5", name: "Video posting locked", value: null, enabled: true },
-  { id: "6", name: "Ads included", value: null, enabled: true },
-  { id: "7", name: "No sign-up bonus points", value: null, enabled: true },
-  { id: "8", name: "No points for PinLinks 5 courses", value: null, enabled: true },
-  { id: "9", name: "Invite up to 5 friend", value: null, enabled: true },
+// Map UI feature names to API limit keys
+const LIMIT_KEYS: Record<string, string> = {
+  "Video Upload Limit": "videoUploadLimit",
+  "Image Post Limit": "imagePostLimit",
+  "Video Duration Limit": "videoDurationLimit",
+  "Post Limit": "postLimit",
+  "Can Use Ads": "canUseAds",
+  "Can Use Analytics": "canUseAnalytics",
+}
+
+const INITIAL_LIMITS = [
+  { name: "Post Limit", value: 100, type: "number" },
+  { name: "Image Post Limit", value: 100, type: "number" },
+  { name: "Video Upload Limit", value: 50, type: "number" },
+  { name: "Video Duration Limit", value: 60, type: "number" },
+  { name: "Can Use Ads", enabled: true, type: "boolean" },
+  { name: "Can Use Analytics", enabled: true, type: "boolean" },
 ]
 
-export type AddPlanFormData = {
-  planName: string
-  price: string
-  duration: string
-  features: PlanFeature[]
-}
-
-type AddPlanSheetProps = {
+interface AddPlanSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit?: (data: AddPlanFormData) => void
+  onSubmit?: (data: any) => void
 }
-
-let featureIdCounter = 10
 
 export default function AddPlanSheet({
   open,
   onOpenChange,
   onSubmit,
 }: AddPlanSheetProps) {
-  const [planName, setPlanName] = useState("")
+  const [title, setTitle] = useState("")
   const [price, setPrice] = useState("")
-  const [duration, setDuration] = useState("Lifetime")
-  const [features, setFeatures] = useState<PlanFeature[]>(() =>
-    INITIAL_FEATURES.map((f) => ({ ...f }))
+  const [duration, setDuration] = useState("month")
+  const [platform, setPlatform] = useState("apple")
+  const [productId, setProductId] = useState("")
+  const [limits, setLimits] = useState<any[]>(() =>
+    INITIAL_LIMITS.map((l) => ({ ...l }))
   )
-  const [newFeatureName, setNewFeatureName] = useState("")
-  const [newFeatureValue, setNewFeatureValue] = useState("")
 
   const resetForm = () => {
-    setPlanName("")
+    setTitle("")
     setPrice("")
-    setDuration("Lifetime")
-    setFeatures(INITIAL_FEATURES.map((f) => ({ ...f })))
-    setNewFeatureName("")
-    setNewFeatureValue("")
+    setDuration("month")
+    setPlatform("apple")
+    setProductId("")
+    setLimits(INITIAL_LIMITS.map((l) => ({ ...l })))
   }
 
   const handleOpenChange = (next: boolean) => {
@@ -87,45 +85,37 @@ export default function AddPlanSheet({
     onOpenChange(next)
   }
 
-  const addNewFeature = () => {
-    const name = newFeatureName.trim()
-    if (!name) return
-    const valueStr = newFeatureValue.trim()
-    const value = valueStr ? parseInt(valueStr, 10) : null
-    if (valueStr && isNaN(value as number)) return
-    setFeatures((prev) => [
-      ...prev,
-      {
-        id: String(++featureIdCounter),
-        name,
-        value: value ?? null,
-        enabled: true,
-      },
-    ])
-    setNewFeatureName("")
-    setNewFeatureValue("")
-  }
-
-  const toggleFeature = (id: string) => {
-    setFeatures((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f))
+  const updateLimitValue = (name: string, value: number) => {
+    setLimits((prev) =>
+      prev.map((l) => (l.name === name ? { ...l, value } : l))
     )
   }
 
-  const updateFeatureValue = (id: string, value: number | null) => {
-    setFeatures((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, value } : f))
+  const toggleLimit = (name: string) => {
+    setLimits((prev) =>
+      prev.map((l) => (l.name === name ? { ...l, enabled: !l.enabled } : l))
     )
   }
 
   const handleSubmit = () => {
-    const data: AddPlanFormData = {
-      planName,
-      price,
+    const limitsBody: any = {}
+    limits.forEach(l => {
+      const key = LIMIT_KEYS[l.name]
+      if (key) {
+        limitsBody[key] = l.type === "number" ? l.value : l.enabled
+      }
+    })
+
+    const body = {
+      title,
+      price: parseFloat(price) || 0,
       duration,
-      features,
+      limits: limitsBody,
+      platform,
+      productId
     }
-    onSubmit?.(data)
+    
+    onSubmit?.(body)
     handleOpenChange(false)
   }
 
@@ -148,113 +138,121 @@ export default function AddPlanSheet({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-sm font-medium text-zinc-300">
-                Plan Name
+                Plan Title
               </Label>
               <Input
-                value={planName}
-                onChange={(e) => setPlanName(e.target.value)}
-                placeholder="Enter plan name"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Premium"
                 className="border-emerald-800/60 bg-emerald-900/40 text-white placeholder:text-zinc-500"
               />
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium text-zinc-300">
-                Price
+                Price ($)
               </Label>
               <Input
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                placeholder="e.g., $2.99"
+                placeholder="e.g., 1.99"
+                type="number"
+                step="0.01"
                 className="border-emerald-800/60 bg-emerald-900/40 text-white placeholder:text-zinc-500"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-zinc-300">
+                Duration
+              </Label>
+              <Select value={duration} onValueChange={setDuration}>
+                <SelectTrigger className="w-full border-emerald-800/60 bg-emerald-900/40 text-white capitalize [&_svg]:text-zinc-400">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-emerald-800/60 bg-emerald-950">
+                  {DURATION_OPTIONS.map((opt) => (
+                    <SelectItem
+                      key={opt}
+                      value={opt}
+                      className="text-zinc-200 capitalize focus:bg-emerald-800/50 focus:text-zinc-100"
+                    >
+                      {opt}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-zinc-300">
+                Platform
+              </Label>
+              <Select value={platform} onValueChange={setPlatform}>
+                <SelectTrigger className="w-full border-emerald-800/60 bg-emerald-900/40 text-white capitalize [&_svg]:text-zinc-400">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-emerald-800/60 bg-emerald-950">
+                  {PLATFORM_OPTIONS.map((opt) => (
+                    <SelectItem
+                      key={opt}
+                      value={opt}
+                      className="text-zinc-200 capitalize focus:bg-emerald-800/50 focus:text-zinc-100"
+                    >
+                      {opt}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           <div className="space-y-2">
             <Label className="text-sm font-medium text-zinc-300">
-              Duration
+              Product ID
             </Label>
-            <Select value={duration} onValueChange={setDuration}>
-              <SelectTrigger className="w-full border-emerald-800/60 bg-emerald-900/40 text-white [&_svg]:text-zinc-400">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="border-emerald-800/60 bg-emerald-950">
-                {DURATION_OPTIONS.map((opt) => (
-                  <SelectItem
-                    key={opt}
-                    value={opt}
-                    className="text-zinc-200 focus:bg-emerald-800/50 focus:text-zinc-100"
-                  >
-                    {opt}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-zinc-300">Add features</p>
-            <div className="space-y-2">
-              <Input
-                value={newFeatureName}
-                onChange={(e) => setNewFeatureName(e.target.value)}
-                placeholder="Enter Feature name"
-                className="border-emerald-800/60 bg-emerald-900/40 text-white placeholder:text-zinc-500"
-              />
-              <div className="flex gap-2">
-                <Input
-                  value={newFeatureValue}
-                  onChange={(e) => setNewFeatureValue(e.target.value)}
-                  placeholder="e.g., 20"
-                  type="number"
-                  min={0}
-                  className="border-emerald-800/60 bg-emerald-900/40 text-white placeholder:text-zinc-500"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="shrink-0 border-emerald-700 text-white hover:bg-emerald-800/50"
-                  onClick={addNewFeature}
-                >
-                  Add
-                </Button>
-              </div>
-            </div>
+            <Input
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
+              placeholder="Enter platform product ID"
+              className="border-emerald-800/60 bg-emerald-900/40 text-white placeholder:text-zinc-500"
+            />
           </div>
 
           <div className="space-y-3">
             <p className="text-sm font-medium text-zinc-300">
-              Plan features
+              Plan Limits & Features
             </p>
-            <ul className="flex flex-col gap-3 max-h-[280px] overflow-y-auto pr-1">
-              {features.map((f) => (
+            <ul className="flex flex-col gap-3 max-h-[400px] overflow-y-auto pr-1">
+              {limits.map((l) => (
                 <li
-                  key={f.id}
-                  className="flex items-center gap-2 rounded-lg border border-emerald-800/40 bg-emerald-900/20 p-2"
+                  key={l.name}
+                  className="flex items-center gap-2 rounded-lg border border-emerald-800/40 bg-emerald-900/20 p-3"
                 >
                   <span className="text-sm text-zinc-200 min-w-0 flex-1">
-                    {f.name}
+                    {l.name}
                   </span>
-                  {f.value != null ? (
+                  {l.type === "number" ? (
                     <Input
                       type="number"
                       min={0}
-                      value={f.value}
+                      value={l.value}
                       onChange={(e) => {
                         const v = e.target.value
-                        updateFeatureValue(
-                          f.id,
-                          v === "" ? null : parseInt(v, 10) || 0
+                        updateLimitValue(
+                          l.name,
+                          v === "" ? 0 : parseInt(v, 10) || 0
                         )
                       }}
-                      className="h-8 w-14 border-emerald-800/60 bg-emerald-900/40 text-white text-sm shrink-0"
+                      className="h-9 w-20 border-emerald-800/60 bg-emerald-900/40 text-white text-sm shrink-0"
                     />
-                  ) : null}
-                  <Checkbox
-                    checked={f.enabled}
-                    onCheckedChange={() => toggleFeature(f.id)}
-                    className="border-emerald-600 data-[state=checked]:border-emerald-500 data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white shrink-0"
-                  />
+                  ) : (
+                    <Checkbox
+                      checked={l.enabled}
+                      onCheckedChange={() => toggleLimit(l.name)}
+                      className="border-emerald-600 data-[state=checked]:border-emerald-500 data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white shrink-0"
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -266,7 +264,7 @@ export default function AddPlanSheet({
             className="w-full sm:w-auto bg-emerald-600 text-white hover:bg-emerald-500"
             onClick={handleSubmit}
           >
-            Add
+            Create Plan
           </Button>
         </SheetFooter>
       </SheetContent>

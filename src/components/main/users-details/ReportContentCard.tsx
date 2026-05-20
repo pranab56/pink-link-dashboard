@@ -10,15 +10,9 @@ import {
 } from "@/components/ui/table"
 import DetailCard from "./DetailCard"
 
-type ReportRow = {
-  reason: string
-  date: string
-  userName: string
-}
-
 type ReportContentCardProps = {
   reportCount: number
-  rows: ReportRow[]
+  rows: any[]
 }
 
 export default function ReportContentCard({ reportCount, rows }: ReportContentCardProps) {
@@ -34,11 +28,17 @@ export default function ReportContentCard({ reportCount, rows }: ReportContentCa
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row, i) => (
+            {rows.map((row: any, i: number) => (
               <TableRow key={i} className="border-emerald-800/30">
-                <TableCell className="text-zinc-200">{row.reason}</TableCell>
-                <TableCell className="text-zinc-300">{row.date}</TableCell>
-                <TableCell className="text-zinc-300">{row.userName}</TableCell>
+                <TableCell className="text-zinc-200">
+                  {row.postId?.postDataId?.headline || "N/A"}
+                </TableCell>
+                <TableCell className="text-zinc-300">
+                  {row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "N/A"}
+                </TableCell>
+                <TableCell className="text-zinc-300 font-mono text-xs">
+                  {row.postId?._id?.slice(-8).toUpperCase() || "N/A"}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

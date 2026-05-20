@@ -44,7 +44,11 @@ export function UsersLayout() {
                     },
                 ]}
             />
-            <UsersTable />
+            <UsersTable 
+                search={search}
+                subscription={subscription}
+                status={status}
+            />
             {/* </Card> */}
         </div>
     )

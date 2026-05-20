@@ -11,19 +11,47 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Eye, EyeOff, Lock, Mail } from "lucide-react"
+import { Eye, EyeOff, Loader, Lock, Mail } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useRouter } from "next/navigation"
+import toast from "react-hot-toast"
+
+import { useLoginMutation } from "@/features/auth/authApi"
+import { setAuthenticated } from '@/features/auth/authSlice';
+import { useDispatch } from "react-redux"
+import { setAuthCookie } from "@/app/actions/auth"
 
 export default function Login() {
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [login, { isLoading }] = useLoginMutation();
+  const dispatch = useDispatch();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    router.push("/dashboard/overview")
+    try {
+      const res = await login({ email, password }).unwrap();
+      
+      // 1. Set the cookie first and await it
+      await setAuthCookie(res.data.accessToken);
+      
+      // 2. Update Redux state
+      dispatch(setAuthenticated({
+        token: res.data.accessToken,
+        user: res.data.userData
+      }));
+      
+      // 3. Show success message
+      toast.success(res.message);
+      
+      // 4. Finally navigate to the dashboard
+      router.push('/dashboard/overview');
+    } catch (error: unknown) {
+      const err = error as { data?: { message?: string } };
+      toast.error(err.data?.message || "Login failed");
+    }
   }
 
   return (
@@ -90,19 +118,7 @@ export default function Login() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="remember"
-                className="h-4 w-4 rounded border-border/50 bg-input/60 text-secondary"
-              />
-              <Label
-                htmlFor="remember"
-                className="text-sm text-sidebar-foreground"
-              >
-                Remember me
-              </Label>
-            </div>
+          <div className="flex items-center justify-end">
             <Button
               type="button"
               variant="link"
@@ -115,9 +131,10 @@ export default function Login() {
 
           <Button
             type="submit"
+            disabled={isLoading}
             className="w-full bg-[#0b2f21] py-2.5 font-medium text-white transition-all duration-200 hover:bg-[#0b2f21] hover:text-white hover:shadow-lg hover:shadow-[#6FAE97]/25"
           >
-            Sign In
+            {isLoading && <div><Loader className="h-4 w-4 animate-spin" /></div>} Sign In
           </Button>
         </form>
       </CardContent>

@@ -78,56 +78,20 @@ const courses: Course[] = [
     },
 ]
 
-function Stars({ count }: { count: number }) {
-    return (
-        <span className="inline-flex gap-0.5" role="img" aria-label={`${count} stars`}>
-            {Array.from({ length: count }).map((_, i) => (
-                <Star
-                    key={i}
-                    className="size-4 fill-amber-400 text-amber-400"
-                    strokeWidth={0}
-                />
-            ))}
-        </span>
-    )
-}
-
-function RankCell({ overallFavorite, courseScenary }: { overallFavorite: RankRating; courseScenary: RankRating }) {
-    const hasRating = overallFavorite != null || courseScenary != null
-    if (!hasRating) return <span className="text-zinc-500">—</span>
-
-    return (
-        <div className="flex flex-col gap-1.5 text-zinc-200">
-            {overallFavorite != null && (
-                <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-zinc-400">Overall Favorite</span>
-                    <div className="flex items-center gap-1.5">
-                        <Stars count={overallFavorite.stars} />
-                        {overallFavorite.value != null && (
-                            <span className="text-sm">{overallFavorite.value}</span>
-                        )}
-                    </div>
-                </div>
-            )}
-            {courseScenary != null && (
-                <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-zinc-400">Course Scenary</span>
-                    <Stars count={courseScenary.stars} />
-                </div>
-            )}
-        </div>
-    )
-}
+// RankCell and Stars components removed.
 
 type CourseTableProps = {
-    onEditCourse?: (course: Course) => void
+    courses?: any[]
+    meta?: any
+    onEditCourse?: (course: any) => void
+    onDeleteCourse?: (id: string) => void
 }
 
-export default function CourseTable({ onEditCourse }: CourseTableProps) {
+export default function CourseTable({ courses = [], meta, onEditCourse, onDeleteCourse }: CourseTableProps) {
     const [pagination, setPagination] = useState<PaginationData>({
-        page: 1,
-        pageSize: 10,
-        totalCount: courses.length,
+        page: meta?.page || 1,
+        pageSize: meta?.limit || 10,
+        totalCount: meta?.total || courses.length,
     })
 
     return (
@@ -138,7 +102,6 @@ export default function CourseTable({ onEditCourse }: CourseTableProps) {
                         <TableHead className="text-zinc-300 font-medium">Course ID</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Name</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Location</TableHead>
-                        <TableHead className="text-zinc-300 font-medium">Rank</TableHead>
                         <TableHead className="text-zinc-300 font-medium">PinLinks 5</TableHead>
                         <TableHead className="text-zinc-300 font-medium text-center">
                             Actions
@@ -148,28 +111,22 @@ export default function CourseTable({ onEditCourse }: CourseTableProps) {
                 <TableBody>
                     {courses.map((course, index) => (
                         <TableRow
-                            key={course.id}
+                            key={course._id}
                             className={cn(
                                 "border-emerald-800/30",
                                 index % 2 === 0 ? "bg-emerald-950/20" : "bg-emerald-900/10",
                                 "hover:bg-emerald-900/30"
                             )}
                         >
-                            <TableCell className="font-mono text-sm text-zinc-200">
-                                {course.id}
+                            <TableCell className="font-mono text-xs text-zinc-400">
+                                {course._id.slice(-8).toUpperCase()}
                             </TableCell>
                             <TableCell className="font-semibold text-white">
                                 {course.name}
                             </TableCell>
-                            <TableCell className="text-zinc-300">{course.location}</TableCell>
+                            <TableCell className="text-zinc-300">{course.locationName || course.location}</TableCell>
                             <TableCell>
-                                <RankCell
-                                    overallFavorite={course.overallFavorite}
-                                    courseScenary={course.courseScenary}
-                                />
-                            </TableCell>
-                            <TableCell>
-                                {course.pinLinks5 ? (
+                                {course.isPinkLink5 ? (
                                     <button
                                         type="button"
                                         className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/80 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
@@ -197,6 +154,7 @@ export default function CourseTable({ onEditCourse }: CourseTableProps) {
                                         size="icon"
                                         className="h-8 w-8 text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
                                         aria-label="Delete course"
+                                        onClick={() => onDeleteCourse?.(course._id)}
                                     >
                                         <Trash2 className="size-4" />
                                     </Button>

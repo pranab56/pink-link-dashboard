@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 
 function Page() {
-    const router = useRouter();
-
-    useEffect(() => {
-        // Redirect to login page on mount
-        router.push("/auth/login");
-    }, [router]);
-
-    return null;
+    return (
+        <div>
+            <h1>Pin Links</h1>
+        </div>
+    );
 }
 
 export default Page;

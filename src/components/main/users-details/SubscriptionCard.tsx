@@ -5,7 +5,7 @@ import DetailCard from "./DetailCard"
 import { cn } from "@/lib/utils"
 
 type SubscriptionCardProps = {
-  plan: "Pro" | "Free"
+  plan: string
   memberSince: string
   lastActive: string
 }
@@ -22,9 +22,8 @@ export default function SubscriptionCard({
           <span className="text-zinc-400">Current Plan</span>
           <span
             className={cn(
-              "rounded-md px-2.5 py-0.5 text-xs font-medium",
-              plan === "Pro" && "bg-emerald-500/80 text-white",
-              plan === "Free" && "bg-zinc-500/40 text-zinc-200"
+              "rounded-md px-2.5 py-0.5 text-xs font-medium capitalize",
+              plan.toLowerCase() === "pro" ? "bg-emerald-500/80 text-white" : "bg-zinc-500/40 text-zinc-200"
             )}
           >
             {plan}

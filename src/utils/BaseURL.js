@@ -1,0 +1,1 @@
+export const baseURL = "https://humayon5004.binarybards.online";

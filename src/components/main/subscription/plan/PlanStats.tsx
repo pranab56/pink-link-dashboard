@@ -2,13 +2,19 @@
 
 import { Card, CardContent } from "@/components/ui/card"
 
-const stats = [
-    { label: "Total Active Plans", value: "3" },
-    { label: "Total Subscribers", value: "5,300" },
-    { label: "Monthly Revenue", value: "$104,360" },
-]
+type PlanStatsProps = {
+    activePlans: number
+    subscribers: number
+    revenue: number
+}
 
-export default function PlanStats() {
+export default function PlanStats({ activePlans, subscribers, revenue }: PlanStatsProps) {
+    const stats = [
+        { label: "Total Active Plans", value: activePlans.toString() },
+        { label: "Total Subscribers", value: subscribers.toLocaleString() },
+        { label: "Monthly Revenue", value: `$${revenue.toLocaleString()}` },
+    ]
+
     return (
         <div className="flex flex-col gap-4 h-full">
             {stats.map((item) => (

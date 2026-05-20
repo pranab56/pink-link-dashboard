@@ -16,45 +16,12 @@ import type { PaginationData } from "@/components/common/pagelimit/PageLimit"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-type Post = {
-    id: string
-    user: string
-    contentType: "Scorecard" | "Tournament" | "Post"
-    reports: number
-    reportReason: string
-    status: "Reported" | "Removed"
-    date: string
+type PostTableProps = {
+    posts?: any[]
+    meta?: any
+    onPageChange?: (page: number) => void
+    onRemoveAction?: (id: string) => void
 }
-
-const posts: Post[] = [
-    {
-        id: "PST-1001",
-        user: "John Smith",
-        contentType: "Scorecard",
-        reports: 4,
-        reportReason: "Inappropriate language detected...",
-        status: "Reported",
-        date: "Jun 15, 2024",
-    },
-    {
-        id: "PST-1001",
-        user: "John Smith",
-        contentType: "Tournament",
-        reports: 3,
-        reportReason: "Spam content promoting",
-        status: "Removed",
-        date: "Jun 15, 2024",
-    },
-    {
-        id: "PST-1001",
-        user: "John Smith",
-        contentType: "Post",
-        reports: 3,
-        reportReason: "Spam content promoting",
-        status: "Removed",
-        date: "Jun 15, 2024",
-    },
-]
 
 function ReportsBadge({ count }: { count: number }) {
     return (
@@ -67,7 +34,7 @@ function ReportsBadge({ count }: { count: number }) {
     )
 }
 
-function StatusBadge({ status }: { status: Post["status"] }) {
+function StatusBadge({ status }: { status: string }) {
     return (
         <span
             className={cn(
@@ -81,12 +48,37 @@ function StatusBadge({ status }: { status: Post["status"] }) {
     )
 }
 
-export default function PostTable() {
+export default function PostTable({ posts = [], meta, onPageChange, onRemoveAction }: PostTableProps) {
     const [pagination, setPagination] = useState<PaginationData>({
-        page: 1,
-        pageSize: 10,
-        totalCount: 20,
+        page: meta?.page || 1,
+        pageSize: meta?.limit || 10,
+        totalCount: meta?.total || posts.length,
     })
+
+    React.useEffect(() => {
+        setPagination(prev => ({
+            ...prev,
+            page: meta?.page || 1,
+            totalCount: meta?.total || posts.length,
+            pageSize: meta?.limit || 10,
+        }))
+    }, [meta, posts.length])
+
+    const handlePaginationChange = (newPagination: PaginationData) => {
+        setPagination(newPagination)
+        if (onPageChange) {
+            onPageChange(newPagination.page)
+        }
+    }
+
+    const formatDate = (dateStr: string) => {
+        if (!dateStr) return "N/A"
+        return new Date(dateStr).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        })
+    }
 
     return (
         <Card className="overflow-hidden rounded-3xl border-2 border-emerald-900/50 bg-card py-0 shadow-none">
@@ -95,7 +87,6 @@ export default function PostTable() {
                     <TableRow className="border-emerald-800/50 bg-emerald-900/40 hover:bg-emerald-900/40">
                         <TableHead className="text-zinc-300 font-medium">Post ID</TableHead>
                         <TableHead className="text-zinc-300 font-medium">User</TableHead>
-                        <TableHead className="text-zinc-300 font-medium">Content Type</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Reports</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Report Reason</TableHead>
                         <TableHead className="text-zinc-300 font-medium">Status</TableHead>
@@ -106,54 +97,66 @@ export default function PostTable() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {posts.map((post, index) => (
-                        <TableRow
-                            key={`${post.id}-${post.contentType}-${index}`}
-                            className={cn(
-                                "border-emerald-800/30",
-                                index % 2 === 0 ? "bg-emerald-950/20" : "bg-emerald-900/10",
-                                "hover:bg-emerald-900/30"
-                            )}
-                        >
-                            <TableCell className="font-mono text-sm text-zinc-200">
-                                {post.id}
-                            </TableCell>
-                            <TableCell className="text-white">{post.user}</TableCell>
-                            <TableCell className="text-zinc-300">{post.contentType}</TableCell>
-                            <TableCell>
-                                <ReportsBadge count={post.reports} />
-                            </TableCell>
-                            <TableCell className="max-w-[200px] truncate text-zinc-300">
-                                {post.reportReason}
-                            </TableCell>
-                            <TableCell>
-                                <StatusBadge status={post.status} />
-                            </TableCell>
-                            <TableCell className="text-zinc-300">{post.date}</TableCell>
-                            <TableCell className="text-center">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className={cn(
-                                        "size-8 rounded-full",
-                                        post.status === "Reported"
-                                            ? "bg-red-500/90 text-white hover:bg-red-500 hover:text-white"
-                                            : "bg-zinc-400/80 text-zinc-900 hover:bg-zinc-400/70 hover:text-zinc-900"
-                                    )}
-                                    aria-label={post.status === "Reported" ? "Resolve report" : "Content removed"}
-                                >
-                                    <X className="size-4" />
-                                </Button>
+                    {posts.map((post, index) => {
+                        const status = post.isDeleted ? "Removed" : "Reported"
+                        
+                        return (
+                            <TableRow
+                                key={post._id}
+                                className={cn(
+                                    "border-emerald-800/30",
+                                    index % 2 === 0 ? "bg-emerald-950/20" : "bg-emerald-900/10",
+                                    "hover:bg-emerald-900/30"
+                                )}
+                            >
+                                <TableCell className="font-mono text-sm text-zinc-400">
+                                    {post.postId?._id?.slice(-8).toUpperCase() || "N/A"}
+                                </TableCell>
+                                <TableCell className="text-white">{post.userId?.fullName || "Unknown User"}</TableCell>
+                                <TableCell>
+                                    <ReportsBadge count={post.postId?.reportCount || 0} />
+                                </TableCell>
+                                <TableCell className="max-w-[200px] truncate text-zinc-300">
+                                    {post.text || "No reason provided"}
+                                </TableCell>
+                                <TableCell>
+                                    <StatusBadge status={status} />
+                                </TableCell>
+                                <TableCell className="text-zinc-300">{formatDate(post.createdAt)}</TableCell>
+                                <TableCell className="text-center">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className={cn(
+                                            "size-8 rounded-full",
+                                            status === "Reported"
+                                                ? "bg-red-500/90 text-white hover:bg-red-500 hover:text-white"
+                                                : "bg-zinc-400/80 text-zinc-900 hover:bg-zinc-400/70 hover:text-zinc-900"
+                                        )}
+                                        aria-label={status === "Reported" ? "Resolve report" : "Content removed"}
+                                        onClick={() => onRemoveAction?.(post._id)}
+                                        disabled={status === "Removed"}
+                                    >
+                                        <X className="size-4" />
+                                    </Button>
+                                </TableCell>
+                            </TableRow>
+                        )
+                    })}
+                    {posts.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center text-zinc-500">
+                                No moderation reports found.
                             </TableCell>
                         </TableRow>
-                    ))}
+                    )}
                 </TableBody>
             </Table>
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-emerald-800/50 bg-emerald-900/20 px-4 py-3">
                 <PageLimit
                     pagination={pagination}
-                    onPaginationChange={setPagination}
-                    itemLabel="posts"
+                    onPaginationChange={handlePaginationChange}
+                    itemLabel="reports"
                 />
             </div>
         </Card>

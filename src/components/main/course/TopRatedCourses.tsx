@@ -38,18 +38,23 @@ function BarShape(props: {
     )
 }
 
-const data = [
-    { name: "Pebble Beach", rating: 1.95 },
-    { name: "Pine Valley", rating: 4.95 },
-    { name: "Augusta National", rating: 2.95 },
-    { name: "St Andrews", rating: 4.95 },
-    { name: "Cypress Point", rating: 3.95 },
-]
-
 const BAR_FILL = "hsl(142 45% 22%)" // dark green #1E5128 style
 const BAR_STROKE = "hsl(142 45% 14%)" // darker green for border
 
-export default function TopRatedCourses() {
+type TopRatedCoursesProps = {
+    topCourses?: { courseId: string; avgRating: number; totalReviews: number }[]
+    courses?: any[]
+}
+
+export default function TopRatedCourses({ topCourses = [], courses = [] }: TopRatedCoursesProps) {
+    const chartData = topCourses.map((tc) => {
+        const course = courses.find((c) => c._id === tc.courseId)
+        return {
+            name: course ? course.name : "Unknown",
+            rating: tc.avgRating,
+        }
+    }).slice(0, 5) // display top 5
+
     return (
         <Card className="rounded-2xl bg-card border-2 p-4 shadow-none">
             <CardHeader>
@@ -62,7 +67,7 @@ export default function TopRatedCourses() {
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart
                             layout="vertical"
-                            data={data}
+                            data={chartData}
                             margin={{ top: 8, right: 8, left: 16, bottom: 8 }}
                         >
                             <CartesianGrid
@@ -106,7 +111,7 @@ export default function TopRatedCourses() {
                                 radius={0}
                                 barSize={40}
                                 isAnimationActive={false}
-                                shape={(props) => (
+                                shape={(props: any) => (
                                     <rect
                                         x={props.x}
                                         y={props.y}
@@ -117,7 +122,7 @@ export default function TopRatedCourses() {
                                         strokeWidth={1}
                                     />
                                 )}
-                                activeBar={(props) => (
+                                activeBar={(props: any) => (
                                     <BarShape
                                         x={props.x}
                                         y={props.y}

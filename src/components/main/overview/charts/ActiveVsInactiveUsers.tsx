@@ -3,10 +3,9 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-const data = [
-    { name: "Active", value: 80, color: "#B5EAD7" },
-    { name: "Inactive", value: 20, color: "#6A778B" },
-]
+interface ActiveVsInactiveUsersProps {
+    data?: { activeUsers: number; inActiveUsers: number }
+}
 
 const LABEL_COLORS = {
     Active: { name: "#6BD99E", value: "white" },
@@ -44,7 +43,12 @@ function renderLabel(props: {
     )
 }
 
-export default function ActiveVsInactiveUsers() {
+export default function ActiveVsInactiveUsers({ data }: ActiveVsInactiveUsersProps) {
+    const chartData = [
+        { name: "Active", value: data?.activeUsers || 0, color: "#B5EAD7" },
+        { name: "Inactive", value: data?.inActiveUsers || 0, color: "#6A778B" },
+    ]
+
     return (
         <Card className="bg-card border-2 rounded-3xl shadow-none">
             <CardHeader>
@@ -55,7 +59,7 @@ export default function ActiveVsInactiveUsers() {
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
                             <Pie
-                                data={data}
+                                data={chartData}
                                 dataKey="value"
                                 nameKey="name"
                                 cx="50%"
@@ -66,7 +70,7 @@ export default function ActiveVsInactiveUsers() {
                                 label={renderLabel}
                                 labelLine={false}
                             >
-                                {data.map((entry, index) => (
+                                {chartData.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={entry.color} />
                                 ))}
                             </Pie>

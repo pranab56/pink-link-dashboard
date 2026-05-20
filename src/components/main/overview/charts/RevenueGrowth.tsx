@@ -12,18 +12,17 @@ import {
 } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-const data = [
-    { month: "Jan", revenue: 8000 },
-    { month: "Feb", revenue: 15000 },
-    { month: "Mar", revenue: 22000 },
-    { month: "Apr", revenue: 32000 },
-    { month: "May", revenue: 42000 },
-    { month: "Jun", revenue: 55000 },
-]
+interface RevenueGrowthProps {
+    data?: { month: string; total: number }[]
+}
 
-const BAR_COLOR = "hsl(160 60% 35%)" // dark green
+export default function RevenueGrowth({ data = [] }: RevenueGrowthProps) {
+    const chartData = data.map(item => ({
+        month: item.month,
+        revenue: item.total
+    }))
 
-export default function RevenueGrowth() {
+    const BAR_COLOR = "hsl(160 60% 35%)" // dark green
     return (
         <Card className="bg-card border-2 rounded-3xl shadow-none">
             <CardHeader>
@@ -33,7 +32,7 @@ export default function RevenueGrowth() {
                 <div className="h-[320px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart
-                            data={data}
+                            data={chartData}
 
                             margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                         >
@@ -49,8 +48,7 @@ export default function RevenueGrowth() {
                                 tick={{ fontSize: 12, fill: "rgba(255,255,255,0.7)" }}
                             />
                             <YAxis
-                                domain={[0, 60000]}
-                                ticks={[0, 15000, 30000, 45000, 60000]}
+                                domain={[0, 'auto']}
                                 tickLine
                                 axisLine={false}
                                 tick={{ fontSize: 12, fill: "rgba(255,255,255,0.7)" }}

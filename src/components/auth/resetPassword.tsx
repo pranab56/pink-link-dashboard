@@ -11,17 +11,36 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Eye, EyeOff, Lock } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useResetPasswordMutation } from "@/features/auth/authApi"
+import toast from "react-hot-toast"
+import { Loader } from "lucide-react"
 export default function ResetPassword() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const router = useRouter()
-  const handleSubmit = (e: React.FormEvent) => {
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
+  const [resetPassword, { isLoading }] = useResetPasswordMutation()
+
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    router.push("/auth/login")
+    try {
+      const response = await resetPassword({
+        token: token,
+        newPassword: newPassword,
+        confirmPassword: confirmPassword,
+      }).unwrap();
+
+      toast.success(response.message || "Password reset successfully");
+      router.push("/auth/login");
+    } catch (error: any) {
+      toast.error(error.data.message || "Failed to reset password");
+    }
   }
 
   const isDisabled =
@@ -109,10 +128,20 @@ export default function ResetPassword() {
 
           <Button
             type="submit"
-            disabled={isDisabled}
+            disabled={isDisabled || isLoading}
             className="w-full bg-[#0b2f21] py-2.5 font-medium text-white transition-all duration-200 hover:bg-[#0b2f21] hover:text-white hover:shadow-lg hover:shadow-[#6FAE97]/25 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Reset Password
+            {isLoading && <Loader className="h-4 w-4 animate-spin mr-2" />} Reset Password
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => router.push("/auth/login")}
+            className="w-full text-sidebar-foreground hover:bg-transparent hover:text-sidebar-foreground/80 flex items-center justify-center gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Login
           </Button>
         </form>
       </CardContent>

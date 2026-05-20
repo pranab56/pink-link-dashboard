@@ -10,101 +10,97 @@ import PointsBreakdownCard from "./PointsBreakdownCard"
 import ReportContentCard from "./ReportContentCard"
 import TournamentParticipationCard from "./TournamentParticipationCard"
 
-// Mock data for user details (in real app fetch by id)
-function getMockUserDetails(id: string) {
-  return {
-    name: "John Smith",
-    userId: id,
-    status: "active" as const,
-    email: "john.smith@email.com",
-    phone: "+1 (555) 123-4567",
-    location: "San Francisco, CA",
-    joinedDate: "Jan 15, 2024",
-    handicap: "12.4",
-    totalPoints: "775",
-    tournamentsPlayed: 3,
-    subscription: "Pro" as const,
-    memberSince: "Jan 15, 2024",
-    lastActive: "2 hours ago",
-    subscriptionHistory: [
-      {
-        plan: "Pro",
-        startDate: "Jan 15, 2024",
-        endDate: "Jan 15, 2025",
-        amount: "$99.99",
-        status: "Active" as const,
-      },
-      {
-        plan: "Free",
-        startDate: "Dec 1, 2023",
-        endDate: "Jan 14, 2024",
-        amount: "$0.00",
-        status: "Completed" as const,
-      },
-    ],
-    pointsBreakdown: [
-      { activity: "Tournament Win - Spring Championship", points: "+500", date: "Jun 10, 2024" },
-      { activity: "Course Rating - Pebble Beach", points: "+50", date: "Jun 8, 2024" },
-      { activity: "Tournament Participation - Weekend Warriors", points: "+200", date: "Jun 5, 2024" },
-      { activity: "Scorecard Post", points: "+25", date: "Jun 3, 2024" },
-    ],
-    reports: [
-      { reason: "Inappropriate Content", date: "May 15, 2024", userName: "Nick" },
-    ],
-    tournaments: ["Spring Championship", "Weekend Warriors", "Spring Championship"],
-  }
-}
+import { useGetSingleUserQuery, useBlockUserMutation } from "@/features/users/usersApi"
+import { Skeleton } from "@/components/ui/skeleton"
+import toast from "react-hot-toast"
+
 
 type UserDetailsLayoutProps = {
   userId: string
 }
 
 export default function UserDetailsLayout({ userId }: UserDetailsLayoutProps) {
-  const user = getMockUserDetails(userId)
+  const { data: userData, isLoading, isError } = useGetSingleUserQuery(userId)
+  const [blockUser] = useBlockUserMutation()
+
+  const handleBlock = async () => {
+    try {
+      const res = await blockUser(userId).unwrap()
+      if (res.success) {
+        toast.success(res.message || "User status updated successfully")
+      }
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to update user status")
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-full bg-emerald-900/10" />
+        <Skeleton className="h-32 w-full bg-emerald-900/10" />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-40 bg-emerald-900/10" />
+          <Skeleton className="h-40 bg-emerald-900/10" />
+          <Skeleton className="h-40 bg-emerald-900/10" />
+        </div>
+      </div>
+    )
+  }
+
+  if (isError || !userData?.data) {
+    return (
+      <div className="p-8 text-center text-red-400 bg-red-950/20 border-red-900/50 rounded-3xl">
+        Failed to load user details. Please try again later.
+      </div>
+    )
+  }
+
+  const user = userData.data
 
   return (
     <div className="space-y-6">
-      <UserDetailsHeader onSuspend={() => { }} />
+      <UserDetailsHeader onSuspend={handleBlock} isActive={user.isActive} />
 
       <UserDetailsProfile
-        name={user.name}
-        userId={user.userId}
-        status={user.status}
-        initials="JS"
+        name={user.fullName}
+        userId={user._id.slice(-8).toUpperCase()}
+        status={user.isActive ? "active" : "blocked"}
+        profile={user.profile}
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 ">
         <PersonalInformationCard
           email={user.email}
-          phone={user.phone}
-          location={user.location}
-          joinedDate={user.joinedDate}
+          phone={user.phone || "N/A"}
+          location={user.address || "N/A"}
+          joinedDate={new Date(user.createdAt).toLocaleDateString()}
         />
         <GolfStatsCard
-          handicap={user.handicap}
-          totalPoints={user.totalPoints}
-          tournamentsPlayed={user.tournamentsPlayed}
+          handicap={user.handicap || "0"}
+          totalPoints={user.pointCount.toString()}
+          tournamentsPlayed={user.tournamentParticipation?.length || 0}
         />
         <SubscriptionCard
-          plan={user.subscription}
-          memberSince={user.memberSince}
-          lastActive={user.lastActive}
+          plan={user.currectSubscription?.name || "Free"}
+          memberSince={new Date(user.createdAt).toLocaleDateString()}
+          lastActive="Recent" // API doesn't seem to have lastActive directly in the sample
         />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <div className="md:col-span-2">
-          <SubscriptionHistoryCard rows={user.subscriptionHistory} />
+          <SubscriptionHistoryCard rows={user.subscription || []} />
         </div>
-        <PointsBreakdownCard totalPoints={user.totalPoints} rows={user.pointsBreakdown} />
+        <PointsBreakdownCard totalPoints={user.pointCount.toString()} rows={[]} /> {/* Points breakdown not in sample */}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <ReportContentCard reportCount={user.reports.length} rows={user.reports} />
+        <ReportContentCard reportCount={user.reportContent?.length || 0} rows={user.reportContent || []} />
         <div className="md:col-span-2">
           <TournamentParticipationCard
-            tournamentCount={user.tournaments.length}
-            tournaments={user.tournaments}
+            tournamentCount={user.tournamentParticipation?.length || 0}
+            tournaments={user.tournamentParticipation?.map((t: any) => t.name) || []}
           />
         </div>
       </div>
