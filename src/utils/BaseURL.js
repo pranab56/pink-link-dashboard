@@ -1,1 +1,1 @@
-export const baseURL = "https://humayon5004.binarybards.online";
+export const baseURL = "http://34.206.78.7:5000";
